@@ -169,10 +169,10 @@ public class Packager
         }
     }
 
-    // bplus 2025-11-30 - modified to support our minimal CLI build requirement, to work with Linux/MacOS
     public void UncompressPackage(string packagePath, string outputPath, Func<PackagedFileInfo, bool> filter = null)
     {
-        throw new NotSupportedException("Package extraction is not available in the trimmed managed build.");
+        using var package = new PackageReader().Read(packagePath);
+        UncompressPackage(package, outputPath, filter);
     }
 
     public static bool ShouldInclude(string file, PackageBuildData build)
