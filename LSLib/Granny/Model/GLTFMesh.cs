@@ -205,8 +205,11 @@ public class GLTFMesh
             };
         }
 
-        // Objects with a single binding are attached to the skeleton, but are not skinned
-        if (InfluencingJoints.SkeletonJoints.Count == 1)
+        // Objects with a single binding are attached to the skeleton, but are not skinned.
+        // InfluencingJoints is null for an unskinned mesh (e.g. a static Blender-exported
+        // GLB with no skin); guard it like the influencingJoints?.BindRemaps use below so
+        // exporting such a mesh to GR2 doesn't NRE. (bg3tools #6 export path.)
+        if (InfluencingJoints != null && InfluencingJoints.SkeletonJoints.Count == 1)
         {
             OutputVertexType.HasBoneWeights = false;
         }

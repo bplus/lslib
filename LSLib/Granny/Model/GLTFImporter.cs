@@ -554,7 +554,12 @@ public class GLTFImporter
     {
         var transform = node.LocalTransform;
 
-        if (ext.BoneScale.TryGetValue(node.Name, out var scale))
+        // `ext` is null for glTF/GLB not produced by LSLib (no GLTFSceneExtensions
+        // block), e.g. a Blender-exported mesh. Guard it like the other ext
+        // call sites (BoneOrder lookups below) so importing a third-party GLB for
+        // GR2 export doesn't NRE; absence of the extension simply means no
+        // per-bone scale override. (bg3tools #6 export path.)
+        if (ext != null && ext.BoneScale.TryGetValue(node.Name, out var scale))
         {
             transform = transform.WithScale(new Vector3(scale));
         }
