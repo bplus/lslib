@@ -482,17 +482,28 @@ public class GLTFMeshBuildWrapper<TvG, TvM, TvS> : IGLTFMeshBuildWrapper
 
         var useVert = Primitives.GetType().BaseType.GetMethod("UseVertex", BindingFlags.Instance | BindingFlags.NonPublic);
         // var fun = useVert.CreateDelegate<Func<VertexBuilder<TvG, TvM, TvS>, Int32>>(Primitives);
-        foreach (var vertex in Vertices)
+        //
+        // SharpGLTF's UseVertex deduplicates identical vertices: it returns the
+        // (possibly shared) slot index into the primitive's vertex list, which
+        // can be smaller than our source vertex count when a mesh contains
+        // duplicate vertices. We must therefore remap the GR2 triangle indices
+        // through these returned slots rather than reusing the raw GR2 indices
+        // directly — otherwise indices point past the deduplicated vertex
+        // accessor and SharpGLTF export validation fails with an out-of-bounds
+        // accessor error (e.g. "Accessor[N] Value[X] is out of bounds Y").
+        // (bg3tools #7)
+        var vertexRemap = new int[Vertices.Count];
+        for (var i = 0; i < Vertices.Count; i++)
         {
             //fun((VertexBuilder<TvG, TvM, TvS>)vertex);
-            useVert.Invoke(Primitives, [vertex]);
+            vertexRemap[i] = (int)useVert.Invoke(Primitives, [Vertices[i]]);
         }
 
         var inds = m.PrimaryTopology.Indices;
         for (var i = 0; i < inds.Count; i += 3)
         {
             // Primitives.AddTriangle(Vertices[inds[i]], Vertices[inds[i + 1]], Vertices[inds[i + 2]]);
-            TriIndices.Add((inds[i], inds[i+1], inds[i+2]));
+            TriIndices.Add((vertexRemap[inds[i]], vertexRemap[inds[i + 1]], vertexRemap[inds[i + 2]]));
         }
 
         if (m.MorphTargets != null && m.PrimaryVertexData.Vertices.Count > 0)
